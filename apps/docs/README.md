@@ -29,6 +29,20 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Do not edit files in `data/`. Restart the dev server to pick up changes to the icon package.
 
+`icons.json` also carries `aliases`: the old names of renamed icons, read from `packages/icons/icon-aliases.json`, so search still finds them.
+
+## Search
+
+The gallery search is in `lib/search.ts`, a pure module with no React. Names, old names, tags and the primary category are split into words the same way as the query, so `arrow right`, `arrowright` and `ArrowRight` are the same search. Each icon gets the score of its best match (exact name, name prefix, name words, tags, then in-word and typo matches), and `hooks/use-categorized-icons.ts` orders the sections and the icons in each by it.
+
+Its tests are in `lib/search.test.ts` and run in CI:
+
+```bash
+pnpm --filter docs test
+```
+
+When a search returns the wrong icon first, add the query to the tests before changing the scoring.
+
 ## Routes
 
 | Route | Source |

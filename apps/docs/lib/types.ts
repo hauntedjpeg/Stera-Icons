@@ -10,6 +10,8 @@ export interface IconEntry {
   name: string;
   kebabName: string;
   tags: string[];
+  // Old names of a renamed icon, kept so search still finds it by them
+  aliases?: string[];
   // Category ids from categories.json, primary first
   categories: string[];
   variants: Record<string, Pick<VariantInfo, "componentName">>;

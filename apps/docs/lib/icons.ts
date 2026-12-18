@@ -83,6 +83,7 @@ export function getAllIconEntries(): IconEntry[] {
     name: icon.name,
     kebabName: icon.kebabName,
     tags: icon.tags,
+    ...(icon.aliases ? { aliases: icon.aliases } : {}),
     categories: icon.categories,
     variants: Object.fromEntries(
       Object.entries(icon.variants).map(([key, variant]) => [

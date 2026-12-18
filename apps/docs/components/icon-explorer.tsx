@@ -42,7 +42,8 @@ export function IconExplorer({ icons, categories }: IconExplorerProps) {
   // Deferred so rendering the results never blocks typing in the search input
   const query = useDeferredValue(useSearchQuery());
   const { sections, counts } = useCategorizedIcons(icons, categories, query);
-  const categoryIds = useMemo(() => categories.map((c) => c.id), [categories]);
+  // Document order for the scroll spy, which follows the ranked sections while searching
+  const sectionIds = useMemo(() => sections.map((s) => s.category.id), [sections]);
 
   // The URL query param is the source of truth for the open drawer
   const iconParam = searchParams.get("icon");
@@ -71,7 +72,7 @@ export function IconExplorer({ icons, categories }: IconExplorerProps) {
   }, [setQuery]);
 
   return (
-    <ScrollSpyProvider order={categoryIds}>
+    <ScrollSpyProvider order={sectionIds}>
       <CategorySidebar
         categories={categories}
         counts={counts}

@@ -12,7 +12,7 @@ export function getLlmsFullTxt(): string {
   const icons = getAllIcons();
   const lines = icons.map(
     ({ name, kebabName, tags }) =>
-      `${kebabName} | Si${name} | ${tags.filter((tag) => tag !== name).join(", ")}`
+      `${kebabName} | Si${name} | ${tags.join(", ")}`
   );
 
   return [

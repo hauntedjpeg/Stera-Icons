@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { IconCategory, IconEntry } from "@/lib/types";
+import { compareByRelevance, createSearchIndex, scoreDocuments } from "@/lib/search";
 
 export interface CategorySection {
   category: IconCategory;
@@ -7,37 +8,34 @@ export interface CategorySection {
 }
 
 export interface CategorizedIcons {
-  // Non-empty sections, in categories.json order
+  // Non-empty sections: in categories.json order, or best match first while searching
   sections: CategorySection[];
   // Matches per category id, including zeros, so the sidebar list stays stable
   counts: Record<string, number>;
   total: number;
 }
 
-interface SearchableIcon {
-  icon: IconEntry;
-  text: string;
-}
-
 interface CategoryGroup {
   category: IconCategory;
   all: IconEntry[];
-  searchable: SearchableIcon[];
+  // Positions of `all` in the search index
+  indices: number[];
 }
 
-// Groups icons by their primary category once, then filters each group by the
-// query. One memoized result feeds both the sidebar counts and the grid
+// Groups icons by their primary category once, then filters and ranks each
+// group by the query. One memoized result feeds both the sidebar counts and the grid
 export function useCategorizedIcons(
   icons: IconEntry[],
   categories: IconCategory[],
   query: string
 ): CategorizedIcons {
-  // Grouping and lowercasing happen once per icon set, not per keystroke
-  const groups = useMemo<CategoryGroup[]>(() => {
+  // Grouping and indexing happen once per icon set, not per keystroke
+  const { groups, index, indexed } = useMemo(() => {
     const byId = new Map<string, CategoryGroup>();
     for (const category of categories) {
-      byId.set(category.id, { category, all: [], searchable: [] });
+      byId.set(category.id, { category, all: [], indices: [] });
     }
+    const indexed: IconEntry[] = [];
     for (const icon of icons) {
       const group = byId.get(icon.categories[0]);
       if (!group) {
@@ -48,32 +46,51 @@ export function useCategorizedIcons(
         continue;
       }
       group.all.push(icon);
-      group.searchable.push({
-        icon,
-        text: [icon.kebabName, ...icon.tags].join("\n").toLowerCase(),
-      });
+      group.indices.push(indexed.length);
+      indexed.push(icon);
     }
-    return Array.from(byId.values());
+    const index = createSearchIndex(
+      indexed.map((icon) => ({
+        name: icon.kebabName,
+        aliases: icon.aliases,
+        tags: icon.tags,
+        category: icon.categories[0],
+      }))
+    );
+    return { groups: Array.from(byId.values()), index, indexed };
   }, [icons, categories]);
 
   return useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const sections: CategorySection[] = [];
+    const scores = scoreDocuments(index, query);
+    const ranked: (CategorySection & { best: number })[] = [];
     const counts: Record<string, number> = {};
     let total = 0;
 
     for (const group of groups) {
-      // With no query, reuse the precomputed arrays so memoized sections bail out
-      const matches = q
-        ? group.searchable.filter(({ text }) => text.includes(q)).map(({ icon }) => icon)
-        : group.all;
+      let matches: IconEntry[];
+      let best = 0;
+      if (scores) {
+        const hits = group.indices
+          .filter((i) => scores[i] > 0)
+          .sort(compareByRelevance(index, scores));
+        matches = hits.map((i) => indexed[i]);
+        best = hits.length > 0 ? scores[hits[0]] : 0;
+      } else {
+        // With no query, reuse the precomputed arrays so memoized sections bail out
+        matches = group.all;
+      }
       counts[group.category.id] = matches.length;
       total += matches.length;
       if (matches.length > 0) {
-        sections.push({ category: group.category, icons: matches });
+        ranked.push({ category: group.category, icons: matches, best });
       }
     }
 
+    // The section holding the best match comes first. The sort is stable, so
+    // equal scores (and every section with no query) keep categories.json order
+    if (scores) ranked.sort((a, b) => b.best - a.best);
+    const sections = ranked.map(({ category, icons }) => ({ category, icons }));
+
     return { sections, counts, total };
-  }, [groups, query]);
+  }, [groups, index, indexed, query]);
 }

@@ -45,6 +45,9 @@ jobs:
       - name: Build
         run: pnpm --filter stera-icons build
 
+      - name: Test docs search
+        run: pnpm --filter docs test
+
       - name: Typecheck Figma plugin
         run: pnpm --filter @stera/figma-plugin typecheck
 

@@ -20,6 +20,7 @@ Use **pnpm** only (never npm or yarn). Node >= 22; `.nvmrc` pins 24. Run from th
 | `pnpm build` | Full build of `stera-icons` (tsup + icons + declarations) |
 | `pnpm build:icons` | Regenerate icon components, metadata and declarations only |
 | `pnpm --filter stera-icons exec vitest run` | Run tests once. `pnpm test` starts watch mode in a terminal |
+| `pnpm --filter docs test` | Run the docs site search tests once |
 | `pnpm lint` | ESLint on `packages/icons/src` |
 | `pnpm dev:docs` | Run the docs site. Requires `pnpm build` first |
 | `pnpm build:plugin` | Build the Figma exporter plugin into `apps/figma-plugin/dist` |

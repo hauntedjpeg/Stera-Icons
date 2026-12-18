@@ -47,8 +47,7 @@ export function IconDetail({ icon, variant, onTagClick, initialVariant = 'regula
   const { prettyName, prefixedName } = getIconNames(icon, weight, duotone);
   const usageCode = getUsageSnippet(prefixedName);
 
-  // The generator adds the icon's own name as a tag; it's already the title
-  const tags = icon.tags.filter((tag) => tag !== icon.name);
+  const tags = icon.tags;
 
   const handleGetSVGData = () =>
     getSVGData(

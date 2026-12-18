@@ -55,15 +55,28 @@ metadata.forEach(entry => {
   }
 });
 
+// Old names of renamed icons, so search still finds an icon by the name it had.
+// The source of truth is packages/icons/icon-aliases.json ("old": { "to": "new" })
+const aliasesPath = path.resolve(__dirname, '../../../packages/icons/icon-aliases.json');
+const aliasesByIcon = new Map();
+if (fs.existsSync(aliasesPath)) {
+  const aliases = JSON.parse(fs.readFileSync(aliasesPath, 'utf8'));
+  for (const [oldName, { to }] of Object.entries(aliases)) {
+    if (!aliasesByIcon.has(to)) aliasesByIcon.set(to, []);
+    aliasesByIcon.get(to).push(oldName);
+  }
+}
+
 // Build result array
 const icons = [];
 iconGroups.forEach(group => {
-  group.tags.add(group.name);
+  const aliases = aliasesByIcon.get(group.kebabName);
   icons.push({
     name: group.name,
     kebabName: group.kebabName,
     componentName: group.name,
     tags: Array.from(group.tags),
+    ...(aliases ? { aliases } : {}),
     categories: group.categories,
     weights: Array.from(group.weights).sort(),
     supportsDuotone: group.supportsDuotone,
