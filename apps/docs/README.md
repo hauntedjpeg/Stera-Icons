@@ -35,7 +35,9 @@ Do not edit files in `data/`. Restart the dev server to pick up changes to the i
 
 The gallery search is in `lib/search.ts`, a pure module with no React. Names, old names, tags and the primary category are split into words the same way as the query, so `arrow right`, `arrowright` and `ArrowRight` are the same search. Each icon gets the score of its best match (exact name, name prefix, name words, tags, then in-word and typo matches), and `hooks/use-categorized-icons.ts` orders the sections and the icons in each by it.
 
-Its tests are in `lib/search.test.ts` and run in CI:
+The query is shared across pages by `components/search-provider.tsx`, but only the gallery shows results. On any other page, pressing Enter in the search bar opens the gallery with them.
+
+The search tests are in `lib/search.test.ts` and run in CI:
 
 ```bash
 pnpm --filter docs test
